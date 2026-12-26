@@ -454,8 +454,208 @@ var aspQuickPopover = (function createAspQuickPopover() {
     };
   }
 
+  function openSettings(opts) {
+    close();
+    if (!opts) return;
+
+    var curConfig = Object.assign({
+      language: 'auto',
+      autoProjectColors: true,
+      recentPanel: { collapsed: false, visibleRows: 6, maxItems: 20, pinActiveOnTop: true }
+    }, opts.config || {});
+    curConfig.recentPanel = Object.assign(
+      { collapsed: false, visibleRows: 6, maxItems: 20, pinActiveOnTop: true },
+      (opts.config && opts.config.recentPanel) || {}
+    );
+    var curUnread = Number(opts.unreadCount || 0);
+    var curLang = opts.lang || 'zh-CN';
+
+    var outer = document.createElement('div');
+    outer.setAttribute('data-asp-popover', 'true');
+    outer.setAttribute('data-asp-injected', 'true');
+    outer.setAttribute('role', 'dialog');
+
+    var inner = document.createElement('div');
+    inner.className = 'asp-popover-inner';
+    outer.appendChild(inner);
+
+    function applyPatch(patch) {
+      if (patch.language) {
+        curConfig.language = patch.language;
+        curLang = aspResolveLang(patch.language, opts.detectedLang || curLang);
+      }
+      if (typeof patch.autoProjectColors === 'boolean') {
+        curConfig.autoProjectColors = patch.autoProjectColors;
+      }
+      if (patch.recentPanel) {
+        curConfig.recentPanel = Object.assign({}, curConfig.recentPanel, patch.recentPanel);
+      }
+      renderBody();
+      if (typeof opts.onUpdateConfig === 'function') {
+        Promise.resolve(opts.onUpdateConfig(patch)).catch(function () {});
+      }
+    }
+
+    function renderBody() {
+      outer.setAttribute('aria-label', aspTranslate(curLang, 'settingsTitle'));
+      var head = document.createElement('div');
+      head.className = 'asp-popover-head';
+      var titleEl = document.createElement('div');
+      titleEl.className = 'asp-popover-title';
+      titleEl.textContent = aspTranslate(curLang, 'settingsTitle');
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'asp-popover-close';
+      closeBtn.title = aspTranslate(curLang, 'closeBtn');
+      closeBtn.setAttribute('aria-label', aspTranslate(curLang, 'closeBtn'));
+      closeBtn.appendChild(aspCreateStaticSvg(ASP_CLOSE_PATH, 12));
+      closeBtn.addEventListener('click', close);
+      head.appendChild(titleEl);
+      head.appendChild(closeBtn);
+
+      var rows = [head];
+
+      // Row 1: Language
+      var langRow = document.createElement('div');
+      langRow.className = 'asp-setting-row';
+      var langLbl = document.createElement('span');
+      langLbl.className = 'asp-popover-label';
+      langLbl.textContent = curLang === 'en' ? 'Language' : '界面语言';
+      var langSeg = document.createElement('div');
+      langSeg.className = 'asp-seg';
+      [
+        { id: 'auto', key: 'langAuto' },
+        { id: 'zh-CN', key: 'langZh' },
+        { id: 'en', key: 'langEn' }
+      ].forEach(function (it) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'asp-seg-btn' + (curConfig.language === it.id ? ' asp-seg-btn-active' : '');
+        b.textContent = aspTranslate(curLang, it.key);
+        b.addEventListener('click', function () { applyPatch({ language: it.id }); });
+        langSeg.appendChild(b);
+      });
+      langRow.appendChild(langLbl);
+      langRow.appendChild(langSeg);
+      rows.push(langRow);
+
+      // Row 2: Auto project colors
+      var autoRow = document.createElement('div');
+      autoRow.className = 'asp-setting-row';
+      var autoLbl = document.createElement('span');
+      autoLbl.className = 'asp-popover-label';
+      autoLbl.textContent = aspTranslate(curLang, 'autoProjectColorsLabel');
+      var autoBtn = document.createElement('button');
+      autoBtn.type = 'button';
+      var autoOn = curConfig.autoProjectColors !== false;
+      autoBtn.className = 'asp-btn ' + (autoOn ? 'asp-btn-toggle-on' : '');
+      autoBtn.textContent = aspTranslate(curLang, autoOn ? 'enabled' : 'paused');
+      autoBtn.addEventListener('click', function () { applyPatch({ autoProjectColors: !autoOn }); });
+      autoRow.appendChild(autoLbl);
+      autoRow.appendChild(autoBtn);
+      rows.push(autoRow);
+
+      // Row 3: Visible rows
+      var vrRow = document.createElement('div');
+      vrRow.className = 'asp-setting-row';
+      var vrLbl = document.createElement('span');
+      vrLbl.className = 'asp-popover-label';
+      vrLbl.textContent = aspTranslate(curLang, 'visibleRowsLabel');
+      var vrSeg = document.createElement('div');
+      vrSeg.className = 'asp-seg';
+      [4, 6, 8, 10].forEach(function (n) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        var active = Number(curConfig.recentPanel.visibleRows || 6) === n;
+        b.className = 'asp-seg-btn' + (active ? ' asp-seg-btn-active' : '');
+        b.textContent = String(n);
+        b.addEventListener('click', function () { applyPatch({ recentPanel: { visibleRows: n } }); });
+        vrSeg.appendChild(b);
+      });
+      vrRow.appendChild(vrLbl);
+      vrRow.appendChild(vrSeg);
+      rows.push(vrRow);
+
+      // Row 4: Pin running & waiting
+      var pinRow = document.createElement('div');
+      pinRow.className = 'asp-setting-row';
+      var pinLbl = document.createElement('span');
+      pinLbl.className = 'asp-popover-label';
+      pinLbl.textContent = aspTranslate(curLang, 'pinActiveLabel');
+      var pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      var pinOn = curConfig.recentPanel.pinActiveOnTop !== false;
+      pinBtn.className = 'asp-btn ' + (pinOn ? 'asp-btn-toggle-on' : '');
+      pinBtn.textContent = aspTranslate(curLang, pinOn ? 'enabled' : 'paused');
+      pinBtn.addEventListener('click', function () { applyPatch({ recentPanel: { pinActiveOnTop: !pinOn } }); });
+      pinRow.appendChild(pinLbl);
+      pinRow.appendChild(pinBtn);
+      rows.push(pinRow);
+
+      var tip = document.createElement('div');
+      tip.className = 'asp-popover-hint';
+      tip.textContent = aspTranslate(curLang, 'settingsTip');
+      rows.push(tip);
+
+      if (curUnread > 0) {
+        var act = document.createElement('div');
+        act.className = 'asp-popover-actions';
+        var markBtn = document.createElement('button');
+        markBtn.type = 'button';
+        markBtn.className = 'asp-btn asp-btn-primary';
+        markBtn.textContent = aspTranslate(curLang, 'markAllRead') + ' (' + String(curUnread) + ')';
+        markBtn.addEventListener('click', function () {
+          curUnread = 0;
+          if (typeof opts.onMarkAllRead === 'function') opts.onMarkAllRead();
+          renderBody();
+        });
+        act.appendChild(markBtn);
+        rows.push(act);
+      }
+
+      inner.replaceChildren.apply(inner, rows);
+    }
+
+    renderBody();
+    document.body.appendChild(outer);
+    popoverEl = outer;
+
+    var targetX = 120;
+    var targetY = 120;
+    if (opts.anchorEl && typeof opts.anchorEl.getBoundingClientRect === 'function') {
+      var ar = opts.anchorEl.getBoundingClientRect();
+      targetX = ar.right + 6;
+      targetY = ar.top;
+    }
+    clampPosition(targetX, targetY, outer);
+
+    function onKeyDown(ev) {
+      if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+    }
+    function onOutsidePointerDown(ev) {
+      if (!popoverEl || popoverEl.contains(ev.target)) return;
+      if (opts.anchorEl && opts.anchorEl.contains(ev.target)) return;
+      close();
+    }
+    function onWindowResize() {
+      if (!popoverEl) return;
+      var curRect = popoverEl.getBoundingClientRect();
+      clampPosition(curRect.left, curRect.top, popoverEl);
+    }
+
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onOutsidePointerDown, true);
+    window.addEventListener('resize', onWindowResize);
+    cleanupListeners = function () {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onOutsidePointerDown, true);
+      window.removeEventListener('resize', onWindowResize);
+    };
+  }
+
   return {
     open: open,
+    openSettings: openSettings,
     close: close
   };
 })();

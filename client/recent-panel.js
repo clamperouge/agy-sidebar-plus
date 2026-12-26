@@ -72,6 +72,10 @@ function aspCreateStaticSvg(pathData, size) {
 var ASP_CHEVRON_PATH = 'M4 6l4 4 4-4';
 var ASP_EDIT_PATH = 'M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z';
 var ASP_CLOSE_PATH = 'M4 4l8 8M12 4l-8 8';
+var ASP_GEAR_PATHS = [
+  'M8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z',
+  'M13.2 8a5.2 5.2 0 0 0-.1-.9l1.3-1-1.3-2.2-1.5.6a5 5 0 0 0-1.5-.9L9.8 2H7.2l-.3 1.6a5 5 0 0 0-1.5.9l-1.5-.6-1.3 2.2 1.3 1a5.2 5.2 0 0 0 0 1.8l-1.3 1 1.3 2.2 1.5-.6a5 5 0 0 0 1.5.9l.3 1.6h2.6l.3-1.6a5 5 0 0 0 1.5-.9l1.5.6 1.3-2.2-1.3-1c.1-.3.1-.6.1-.9Z'
+];
 
 var aspRecentManager = (function createAspRecentManager() {
   'use strict';
@@ -82,6 +86,7 @@ var aspRecentManager = (function createAspRecentManager() {
   var titleTextEl = null;
   var unreadPillEl = null;
   var markAllBtnEl = null;
+  var settingsBtnEl = null;
   var bodyEl = null;
   var emptyEl = null;
   var rowMap = new Map();
@@ -148,8 +153,21 @@ var aspRecentManager = (function createAspRecentManager() {
         }
       });
 
+      settingsBtnEl = document.createElement('button');
+      settingsBtnEl.type = 'button';
+      settingsBtnEl.className = 'asp-settings-btn';
+      settingsBtnEl.setAttribute('data-asp-injected', 'true');
+      settingsBtnEl.appendChild(aspCreateStaticSvg(ASP_GEAR_PATHS, 12));
+      settingsBtnEl.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (lastRenderCallbacks && typeof lastRenderCallbacks.onOpenSettings === 'function') {
+          lastRenderCallbacks.onOpenSettings(settingsBtnEl);
+        }
+      });
+
       actions.appendChild(unreadPillEl);
       actions.appendChild(markAllBtnEl);
+      actions.appendChild(settingsBtnEl);
 
       header.appendChild(toggleBtn);
       header.appendChild(actions);
@@ -320,6 +338,11 @@ var aspRecentManager = (function createAspRecentManager() {
     chevronWrap.setAttribute('data-asp-collapsed', collapsed ? 'true' : 'false');
     titleTextEl.textContent = aspTranslate(lang, 'recentTitle');
     markAllBtnEl.textContent = aspTranslate(lang, 'markAllRead');
+    if (settingsBtnEl) {
+      var settingsLabel = aspTranslate(lang, 'openSettings');
+      settingsBtnEl.title = settingsLabel;
+      settingsBtnEl.setAttribute('aria-label', settingsLabel);
+    }
 
     var unreadItems = (state.unread && state.unread.items) ? state.unread.items : {};
     var unreadKeys = Object.keys(unreadItems);
@@ -470,6 +493,7 @@ var aspRecentManager = (function createAspRecentManager() {
     titleTextEl = null;
     unreadPillEl = null;
     markAllBtnEl = null;
+    settingsBtnEl = null;
     bodyEl = null;
     emptyEl = null;
     listHostAdded = false;

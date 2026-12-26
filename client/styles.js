@@ -836,6 +836,77 @@ function aspBuildCss() {
     'border-top:0.5px solid var(--asp-slate-6);' +
     '}'
   );
+  lines.push(
+    '.asp-settings-btn{' +
+    'width:20px;' +
+    'height:20px;' +
+    'padding:0;' +
+    'border-radius:6px;' +
+    'border:0.5px solid transparent;' +
+    'background:transparent;' +
+    'color:var(--asp-slate-11);' +
+    'display:inline-flex;' +
+    'align-items:center;' +
+    'justify-content:center;' +
+    'cursor:pointer;' +
+    'transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease;' +
+    '}'
+  );
+  lines.push(
+    '.asp-settings-btn:hover{' +
+    'background:var(--asp-slate-3);' +
+    'border-color:var(--asp-slate-6);' +
+    'color:var(--asp-slate-12);' +
+    '}'
+  );
+  lines.push(
+    '.asp-setting-row{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:space-between;' +
+    'gap:8px;' +
+    'min-height:26px;' +
+    '}'
+  );
+  lines.push(
+    '.asp-seg{' +
+    'display:inline-flex;' +
+    'align-items:center;' +
+    'gap:2px;' +
+    'padding:2px;' +
+    'border-radius:8px;' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-2);' +
+    '}'
+  );
+  lines.push(
+    '.asp-seg-btn{' +
+    'height:20px;' +
+    'padding:0 7px;' +
+    'border:none;' +
+    'border-radius:6px;' +
+    'background:transparent;' +
+    'color:var(--asp-slate-11);' +
+    'font-size:12px;' +
+    'cursor:pointer;' +
+    'transition:background-color 120ms ease,color 120ms ease;' +
+    '}'
+  );
+  lines.push('.asp-seg-btn:hover{color:var(--asp-slate-12);}');
+  lines.push(
+    '.asp-seg-btn-active{' +
+    'background:var(--asp-default-s3);' +
+    'color:var(--asp-default-s11);' +
+    'font-weight:500;' +
+    '}'
+  );
+  lines.push(
+    '.asp-btn-toggle-on{' +
+    'background:var(--asp-grass-s3);' +
+    'border-color:var(--asp-grass-s6);' +
+    'color:var(--asp-grass-s11);' +
+    '}'
+  );
 
   return lines.join('\n');
 }

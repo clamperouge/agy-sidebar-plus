@@ -229,6 +229,36 @@
       },
       onEditConversation: function (cascadeId, label, anchorEl, x, y) {
         openAppearanceEditor('conversation', cascadeId, label, anchorEl, x, y);
+      },
+      onOpenSettings: function (anchorEl) {
+        var unreadCount = state.unread && state.unread.items ? Object.keys(state.unread.items).length : 0;
+        aspQuickPopover.openSettings({
+          lang: state.lang,
+          detectedLang: aspAdapter.detectLanguage(),
+          config: state.config,
+          unreadCount: unreadCount,
+          anchorEl: anchorEl,
+          onUpdateConfig: function (patch) {
+            if (typeof patch.language === 'string') state.config.language = patch.language;
+            if (typeof patch.autoProjectColors === 'boolean') state.config.autoProjectColors = patch.autoProjectColors;
+            if (patch.recentPanel && typeof patch.recentPanel === 'object') {
+              state.config.recentPanel = Object.assign({}, state.config.recentPanel, patch.recentPanel);
+            }
+            scheduleReconcile();
+            return apiFetch(routes.config, {
+              method: 'POST',
+              body: patch
+            }).then(function (res) {
+              if (res && res.config) mergeSnapshot(res);
+              scheduleReconcile();
+            });
+          },
+          onMarkAllRead: function () {
+            state.unread = { items: {} };
+            scheduleReconcile();
+            apiFetch(routes.unreadAck, { method: 'POST', body: { all: true } }).catch(function () {});
+          }
+        });
       }
     };
   }
