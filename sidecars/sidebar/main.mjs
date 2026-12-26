@@ -79,7 +79,6 @@ export async function startSidecar() {
   let lastSqlOk = true;
   let lastSqlError = null;
   let lastSnapshotSig = '';
-  let lastEnabled = store.getConfig().enabled !== false;
 
   let cdpHost = null;
   let bridge = null;
@@ -204,7 +203,6 @@ export async function startSidecar() {
 
   const notifyClients = (reason) => {
     if (!cdpHost || shuttingDown) return;
-    if (store.getConfig().enabled === false) return;
     void cdpHost.pushNotify({
       revision: store.getRevision(),
       reason
@@ -212,17 +210,6 @@ export async function startSidecar() {
   };
 
   const onConfigChanged = (reason) => {
-    const nextEnabled = store.getConfig().enabled !== false;
-    if (lastEnabled && !nextEnabled) {
-      lastEnabled = false;
-      void cdpHost?.teardownAll();
-      return;
-    }
-    if (!lastEnabled && nextEnabled) {
-      lastEnabled = true;
-      void cdpHost?.reconcile();
-      return;
-    }
     notifyClients(reason || 'config');
   };
 
@@ -357,7 +344,7 @@ export async function startSidecar() {
       bridgeToken: bridge.token,
       version: `${cachedBundleVersion}-${bridge.port}`
     }),
-    isEnabled: () => store.getConfig().enabled !== false,
+    isEnabled: () => true,
     onHealthChange: (nextHealth) => {
       if (nextHealth.missingPort) {
         log('DevToolsActivePort not found; waiting for Antigravity debug port');

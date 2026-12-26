@@ -597,9 +597,19 @@ var aspQuickPopover = (function createAspQuickPopover() {
       tip.textContent = aspTranslate(curLang, 'settingsTip');
       rows.push(tip);
 
+      var act = document.createElement('div');
+      act.className = 'asp-popover-actions';
+      var openFullBtn = document.createElement('button');
+      openFullBtn.type = 'button';
+      openFullBtn.className = 'asp-btn';
+      openFullBtn.textContent = aspTranslate(curLang, 'openFullSettings');
+      openFullBtn.addEventListener('click', function () {
+        close();
+        if (typeof opts.onOpenFullSettings === 'function') opts.onOpenFullSettings();
+      });
+      act.appendChild(openFullBtn);
+
       if (curUnread > 0) {
-        var act = document.createElement('div');
-        act.className = 'asp-popover-actions';
         var markBtn = document.createElement('button');
         markBtn.type = 'button';
         markBtn.className = 'asp-btn asp-btn-primary';
@@ -610,8 +620,8 @@ var aspQuickPopover = (function createAspQuickPopover() {
           renderBody();
         });
         act.appendChild(markBtn);
-        rows.push(act);
       }
+      rows.push(act);
 
       inner.replaceChildren.apply(inner, rows);
     }

@@ -14,6 +14,7 @@ const MODULE_ORDER = Object.freeze([
   'styling-engine.js',
   'unread-tracker.js',
   'quick-popover.js',
+  'settings-modal.js',
   'bootstrap.js'
 ]);
 

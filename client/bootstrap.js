@@ -1,4 +1,4 @@
-/* global document, window, location, fetch, requestAnimationFrame, cancelAnimationFrame, MutationObserver, ASP_BOOT, ASP_ROUTES, aspAdapter, aspBuildCss, aspResolveLang, aspRecentManager, aspStylingEngine, aspUnreadTracker, aspQuickPopover */
+/* global document, window, location, fetch, requestAnimationFrame, cancelAnimationFrame, MutationObserver, ASP_BOOT, ASP_ROUTES, aspAdapter, aspBuildCss, aspResolveLang, aspRecentManager, aspStylingEngine, aspUnreadTracker, aspQuickPopover, aspNavEntryManager, aspSettingsModal, aspTranslate, aspResolveProjectColor */
 
 /**
  * Bootstrap & lifecycle coordinator for agy-sidebar-plus.
@@ -165,6 +165,111 @@
     syncThemeAttribute();
   }
 
+  function updateConfig(patch) {
+    if (!patch || typeof patch !== 'object') return Promise.resolve();
+    if (typeof patch.enabled === 'boolean') state.config.enabled = patch.enabled;
+    if (typeof patch.language === 'string') state.config.language = patch.language;
+    if (typeof patch.autoProjectColors === 'boolean') state.config.autoProjectColors = patch.autoProjectColors;
+    if (patch.recentPanel && typeof patch.recentPanel === 'object') {
+      state.config.recentPanel = Object.assign({}, state.config.recentPanel, patch.recentPanel);
+    }
+    state.lang = aspResolveLang(state.config.language, aspAdapter.detectLanguage());
+    scheduleReconcile();
+    return apiFetch(routes.config, {
+      method: 'POST',
+      body: patch
+    }).then(function (res) {
+      if (res && res.config) mergeSnapshot(res);
+      state.lang = aspResolveLang(state.config.language, aspAdapter.detectLanguage());
+      scheduleReconcile();
+    });
+  }
+
+  function uploadIcon(payload) {
+    return apiFetch(routes.iconUpload, {
+      method: 'POST',
+      body: payload
+    }).catch(function (err) {
+      var code = err && err.data && err.data.error ? String(err.data.error) : '';
+      var msg = code === 'TOO_LARGE'
+        ? aspTranslate(state.lang, 'uploadTooLarge')
+        : aspTranslate(state.lang, 'uploadFailed');
+      return { error: msg };
+    });
+  }
+
+  function saveStyle(payload) {
+    var route = payload.kind === 'project' ? routes.projectStyle : routes.conversationStyle;
+    var body = payload.kind === 'project'
+      ? { projectId: payload.id, color: payload.color, icon: payload.icon, clear: Boolean(payload.clear) }
+      : { conversationId: payload.id, color: payload.color, icon: payload.icon, clear: Boolean(payload.clear) };
+
+    return apiFetch(route, {
+      method: 'POST',
+      body: body
+    }).then(function (res) {
+      if (res && (res.config || res.unread || res.recent)) {
+        mergeSnapshot(res);
+      } else {
+        var bucketKey = payload.kind === 'project' ? 'projects' : 'conversations';
+        var nextBucket = Object.assign({}, state.config[bucketKey] || {});
+        if (payload.clear || (!payload.color && !payload.icon)) {
+          delete nextBucket[payload.id];
+        } else {
+          nextBucket[payload.id] = {
+            color: payload.color || 'none',
+            icon: payload.icon || null
+          };
+        }
+        state.config = Object.assign({}, state.config);
+        state.config[bucketKey] = nextBucket;
+      }
+      scheduleReconcile();
+    });
+  }
+
+  function markAllRead() {
+    state.unread = { items: {} };
+    scheduleReconcile();
+    apiFetch(routes.unreadAck, {
+      method: 'POST',
+      body: { all: true }
+    }).then(function (res) {
+      if (res && res.unread) {
+        mergeSnapshot(res);
+        scheduleReconcile();
+      }
+    }).catch(function () {
+      // Ignore transient failure
+    });
+  }
+
+  function buildFullSettingsCallbacks() {
+    return {
+      onUpdateConfig: updateConfig,
+      onUploadIcon: uploadIcon,
+      onSaveStyle: saveStyle,
+      onMarkAllRead: markAllRead
+    };
+  }
+
+  function openFullSettings() {
+    aspQuickPopover.close();
+    var modalCbs = buildFullSettingsCallbacks();
+    aspSettingsModal.open(state, modalCbs);
+    apiFetch(routes.snapshot).then(function (snap) {
+      if (disposed) return;
+      mergeSnapshot(snap);
+      state.lang = aspResolveLang(state.config.language, aspAdapter.detectLanguage());
+      if (aspSettingsModal.isOpen()) {
+        aspSettingsModal.update(state, buildFullSettingsCallbacks());
+      }
+      scheduleReconcile();
+    }).catch(function () {
+      // Keep modal usable with current in-memory state
+    });
+  }
+
   function buildCallbacks() {
     return {
       onSwitch: function (cid, projectId) {
@@ -175,17 +280,7 @@
       },
       onToggleCollapse: function () {
         var nextCollapsed = !(state.config.recentPanel && state.config.recentPanel.collapsed);
-        state.config.recentPanel = Object.assign({}, state.config.recentPanel, { collapsed: nextCollapsed });
-        scheduleReconcile();
-        apiFetch(routes.config, {
-          method: 'POST',
-          body: { recentPanel: { collapsed: nextCollapsed } }
-        }).then(function (res) {
-          if (res && (res.config || res.recent || res.unread)) {
-            mergeSnapshot(res);
-            scheduleReconcile();
-          }
-        }).catch(function () {
+        updateConfig({ recentPanel: { collapsed: nextCollapsed } }).catch(function () {
           // Next snapshot will reconcile
         });
       },
@@ -209,27 +304,14 @@
           // Ignore transient failure
         });
       },
-      onMarkAllRead: function () {
-        state.unread = { items: {} };
-        scheduleReconcile();
-        apiFetch(routes.unreadAck, {
-          method: 'POST',
-          body: { all: true }
-        }).then(function (res) {
-          if (res && res.unread) {
-            mergeSnapshot(res);
-            scheduleReconcile();
-          }
-        }).catch(function () {
-          // Ignore transient failure
-        });
-      },
+      onMarkAllRead: markAllRead,
       onEditProject: function (projectId, label, anchorEl, x, y) {
         openAppearanceEditor('project', projectId, label, anchorEl, x, y);
       },
       onEditConversation: function (cascadeId, label, anchorEl, x, y) {
         openAppearanceEditor('conversation', cascadeId, label, anchorEl, x, y);
       },
+      onOpenFullSettings: openFullSettings,
       onOpenSettings: function (anchorEl) {
         var unreadCount = state.unread && state.unread.items ? Object.keys(state.unread.items).length : 0;
         aspQuickPopover.openSettings({
@@ -238,26 +320,9 @@
           config: state.config,
           unreadCount: unreadCount,
           anchorEl: anchorEl,
-          onUpdateConfig: function (patch) {
-            if (typeof patch.language === 'string') state.config.language = patch.language;
-            if (typeof patch.autoProjectColors === 'boolean') state.config.autoProjectColors = patch.autoProjectColors;
-            if (patch.recentPanel && typeof patch.recentPanel === 'object') {
-              state.config.recentPanel = Object.assign({}, state.config.recentPanel, patch.recentPanel);
-            }
-            scheduleReconcile();
-            return apiFetch(routes.config, {
-              method: 'POST',
-              body: patch
-            }).then(function (res) {
-              if (res && res.config) mergeSnapshot(res);
-              scheduleReconcile();
-            });
-          },
-          onMarkAllRead: function () {
-            state.unread = { items: {} };
-            scheduleReconcile();
-            apiFetch(routes.unreadAck, { method: 'POST', body: { all: true } }).catch(function () {});
-          }
+          onUpdateConfig: updateConfig,
+          onMarkAllRead: markAllRead,
+          onOpenFullSettings: openFullSettings
         });
       }
     };
@@ -282,47 +347,8 @@
       anchorEl: anchorEl,
       x: x,
       y: y,
-      onUploadIcon: function (payload) {
-        return apiFetch(routes.iconUpload, {
-          method: 'POST',
-          body: payload
-        }).catch(function (err) {
-          var code = err && err.data && err.data.error ? String(err.data.error) : '';
-          var msg = code === 'TOO_LARGE'
-            ? aspTranslate(state.lang, 'uploadTooLarge')
-            : aspTranslate(state.lang, 'uploadFailed');
-          return { error: msg };
-        });
-      },
-      onSave: function (payload) {
-        var route = payload.kind === 'project' ? routes.projectStyle : routes.conversationStyle;
-        var body = payload.kind === 'project'
-          ? { projectId: payload.id, color: payload.color, icon: payload.icon, clear: Boolean(payload.clear) }
-          : { conversationId: payload.id, color: payload.color, icon: payload.icon, clear: Boolean(payload.clear) };
-
-        return apiFetch(route, {
-          method: 'POST',
-          body: body
-        }).then(function (res) {
-          if (res && (res.config || res.unread || res.recent)) {
-            mergeSnapshot(res);
-          } else {
-            var bucketKey = payload.kind === 'project' ? 'projects' : 'conversations';
-            var nextBucket = Object.assign({}, state.config[bucketKey] || {});
-            if (payload.clear || (!payload.color && !payload.icon)) {
-              delete nextBucket[payload.id];
-            } else {
-              nextBucket[payload.id] = {
-                color: payload.color || 'none',
-                icon: payload.icon || null
-              };
-            }
-            state.config = Object.assign({}, state.config);
-            state.config[bucketKey] = nextBucket;
-          }
-          scheduleReconcile();
-        });
-      }
+      onUploadIcon: uploadIcon,
+      onSave: saveStyle
     });
   }
 
@@ -387,8 +413,18 @@
     var health = aspAdapter.healthCheck();
     state.health = health;
 
+    var detectedLang = aspAdapter.detectLanguage();
+    state.lang = aspResolveLang(state.config.language, detectedLang);
+    var cbs = buildCallbacks();
+
+    // Keep the left-sidebar entry visible on every screen (including when paused or outside a conversation)
+    aspNavEntryManager.render(state, cbs);
+
     if (!health.ok) {
       clearSidebarUi();
+      if (aspSettingsModal.isOpen()) {
+        aspSettingsModal.update(state, buildFullSettingsCallbacks());
+      }
       return;
     }
 
@@ -403,21 +439,24 @@
     var liveTitles = aspAdapter.readLiveTitles();
     state.liveTitles = Object.assign({}, state.liveTitles, liveTitles);
 
-    var detectedLang = aspAdapter.detectLanguage();
-    state.lang = aspResolveLang(state.config.language, detectedLang);
     state.activeConversationId = aspAdapter.getActiveConversationId();
 
     attachSidebarObserver();
 
     if (state.config.enabled === false) {
       clearSidebarUi();
+      if (aspSettingsModal.isOpen()) {
+        aspSettingsModal.update(state, buildFullSettingsCallbacks());
+      }
       return;
     }
 
-    var cbs = buildCallbacks();
     aspRecentManager.render(state, cbs);
     aspStylingEngine.applyStyles(state, cbs);
     aspUnreadTracker.sync(state, cbs);
+    if (aspSettingsModal.isOpen()) {
+      aspSettingsModal.update(state, buildFullSettingsCallbacks());
+    }
   }
 
   function scheduleReconcile() {
@@ -505,7 +544,7 @@
         el.classList.remove('asp-list-host');
       }
     }
-    var injected = document.querySelectorAll('[data-asp-injected="true"], .asp-icon-slot, .asp-badge, .asp-edit-btn, .asp-row-edit-btn');
+    var injected = document.querySelectorAll('[data-asp-injected="true"], [data-asp-nav-entry], [data-asp-settings-modal], .asp-icon-slot, .asp-badge, .asp-edit-btn, .asp-row-edit-btn');
     for (var k = 0; k < injected.length; k += 1) {
       if (injected[k].parentElement) {
         injected[k].parentElement.removeChild(injected[k]);
@@ -540,6 +579,8 @@
     window.removeEventListener('hashchange', handleLocationChange);
 
     aspUnreadTracker.detach();
+    aspSettingsModal.close();
+    aspNavEntryManager.unmount();
     clearSidebarUi();
 
     if (styleEl && styleEl.parentElement) {

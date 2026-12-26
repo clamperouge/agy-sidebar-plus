@@ -21,6 +21,9 @@ var aspAdapter = (function createAspAdapter() {
   var SEL_CONV_KEBAB = 'button[data-testid="conversation-kebab"]';
   var SEL_PLUGIN_POPOVER = '[data-asp-popover]';
   var SEL_PLUGIN_RECENT = '[data-asp-recent-panel]';
+  var SEL_PLUGIN_MODAL = '[data-asp-settings-modal]';
+  var SEL_PLUGIN_NAV = '[data-asp-nav-entry]';
+  var SEL_PLUGINS_BTN = '[data-testid="plugins-button"]';
   var SEL_PLUGIN_INJECTED = '[data-asp-injected="true"], .asp-icon-slot, .asp-badge, .asp-edit-btn, .asp-row-edit-btn';
   var SEL_EDITABLE = '[contenteditable="true"], textarea';
 
@@ -62,6 +65,27 @@ var aspAdapter = (function createAspAdapter() {
     var list = findVirtualList();
     if (!list) return null;
     return list.closest(SEL_SIDEBAR_ROOT);
+  }
+
+  function findSidebarNavGroup() {
+    var pluginsBtn = document.querySelector(SEL_PLUGINS_BTN);
+    if (!pluginsBtn) return null;
+    var parent = pluginsBtn.parentElement;
+    if (!parent) return null;
+    var grandParent = parent.parentElement;
+    if (grandParent && grandParent !== document.body && grandParent !== document.documentElement) {
+      return grandParent;
+    }
+    if (parent.classList && parent.classList.contains('flex-col')) {
+      return parent;
+    }
+    if (typeof getComputedStyle === 'function') {
+      var cs = getComputedStyle(parent);
+      if (cs.display === 'flex' && cs.flexDirection === 'column') {
+        return parent;
+      }
+    }
+    return parent;
   }
 
   function findProjectHeaderContainers() {
@@ -396,7 +420,14 @@ var aspAdapter = (function createAspAdapter() {
     if (!node) return false;
     var el = node.nodeType === 1 ? node : node.parentElement;
     if (!el || typeof el.closest !== 'function') return false;
-    if (el.closest(SEL_PLUGIN_RECENT) || el.closest(SEL_PLUGIN_POPOVER)) return true;
+    if (
+      el.closest(SEL_PLUGIN_RECENT) ||
+      el.closest(SEL_PLUGIN_POPOVER) ||
+      el.closest(SEL_PLUGIN_MODAL) ||
+      el.closest(SEL_PLUGIN_NAV)
+    ) {
+      return true;
+    }
     if (el.getAttribute('data-asp-injected') === 'true') return true;
     if (el.closest('[data-asp-injected="true"]')) return true;
     return false;
@@ -409,7 +440,12 @@ var aspAdapter = (function createAspAdapter() {
       : (ev.target && ev.target.parentElement ? ev.target.parentElement : null);
 
     if (target) {
-      if (target.closest(SEL_PLUGIN_POPOVER) || target.closest(SEL_PLUGIN_RECENT)) {
+      if (
+        target.closest(SEL_PLUGIN_POPOVER) ||
+        target.closest(SEL_PLUGIN_RECENT) ||
+        target.closest(SEL_PLUGIN_MODAL) ||
+        target.closest(SEL_PLUGIN_NAV)
+      ) {
         return false;
       }
       var sidebar = findSidebarRoot();
@@ -455,6 +491,7 @@ var aspAdapter = (function createAspAdapter() {
     getReactFiber: getReactFiber,
     findVirtualList: findVirtualList,
     findSidebarRoot: findSidebarRoot,
+    findSidebarNavGroup: findSidebarNavGroup,
     findProjectHeaderContainers: findProjectHeaderContainers,
     getProjectHeaderButton: getProjectHeaderButton,
     getProjectHeaderTextHost: getProjectHeaderTextHost,

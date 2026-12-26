@@ -908,5 +908,328 @@ function aspBuildCss() {
     '}'
   );
 
+  // Left-sidebar persistent nav button (anchored below native plugins button)
+  lines.push(
+    '.asp-nav-btn{' +
+    'width:100%;' +
+    'height:32px;' +
+    'padding:0 10px;' +
+    'border:0.5px solid transparent;' +
+    'border-radius:8px;' +
+    'background:transparent;' +
+    'color:var(--asp-slate-12);' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:space-between;' +
+    'gap:8px;' +
+    'font-size:14px;' +
+    'font-weight:400;' +
+    'cursor:pointer;' +
+    'box-sizing:border-box;' +
+    'text-align:left;' +
+    'transition:background-color 120ms ease,color 120ms ease;' +
+    '}'
+  );
+  lines.push('.asp-nav-btn:hover{background:var(--asp-slate-3);}');
+  lines.push(
+    '.asp-nav-btn-main{' +
+    'display:inline-flex;' +
+    'align-items:center;' +
+    'gap:8px;' +
+    'min-width:0;' +
+    'overflow:hidden;' +
+    '}'
+  );
+  lines.push(
+    '.asp-nav-btn-icon{' +
+    'width:16px;' +
+    'height:16px;' +
+    'flex:0 0 16px;' +
+    'display:inline-flex;' +
+    'align-items:center;' +
+    'justify-content:center;' +
+    'color:var(--asp-slate-11);' +
+    '}'
+  );
+  lines.push(
+    '.asp-nav-btn-label{' +
+    'overflow:hidden;' +
+    'text-overflow:ellipsis;' +
+    'white-space:nowrap;' +
+    'font-size:14px;' +
+    '}'
+  );
+  lines.push('.asp-nav-btn[data-asp-paused="true"] .asp-nav-btn-label{color:var(--asp-slate-11);}');
+  lines.push(
+    '.asp-nav-btn-pill{' +
+    'flex:0 0 auto;' +
+    'font-size:12px;' +
+    'padding:1px 6px;' +
+    'border-radius:999px;' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-3);' +
+    'color:var(--asp-slate-11);' +
+    'line-height:1.2;' +
+    '}'
+  );
+
+  // In-app full settings modal (works on any screen including Home / New Chat / Plugins)
+  lines.push(
+    '[data-asp-settings-modal]{' +
+    'position:fixed;' +
+    'inset:0;' +
+    'z-index:2147483050;' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:center;' +
+    'padding:20px;' +
+    'background:color-mix(in srgb,var(--asp-slate-12) 22%,transparent);' +
+    'box-sizing:border-box;' +
+    '}'
+  );
+  lines.push(
+    'body.theme-dark [data-asp-settings-modal],' +
+    'html.dark [data-asp-settings-modal],' +
+    '[data-asp-theme="dark"] [data-asp-settings-modal]{' +
+    'background:color-mix(in srgb,var(--asp-slate-1) 62%,transparent);' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-dialog{' +
+    'width:100%;' +
+    'max-width:560px;' +
+    'max-height:min(82vh,660px);' +
+    'display:flex;' +
+    'flex-direction:column;' +
+    'border-radius:12px;' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-1);' +
+    'color:var(--asp-slate-12);' +
+    'font-size:13px;' +
+    'overflow:hidden;' +
+    'box-sizing:border-box;' +
+    'box-shadow:0 16px 40px color-mix(in srgb,var(--asp-slate-12) 18%,transparent);' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-head{' +
+    'flex:0 0 auto;' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:space-between;' +
+    'gap:8px;' +
+    'padding:10px 12px;' +
+    'background:var(--asp-slate-2);' +
+    'border-bottom:0.5px solid var(--asp-slate-6);' +
+    'flex-wrap:wrap;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-head-left,' +
+    '.asp-modal-head-right{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'gap:6px;' +
+    'flex-wrap:wrap;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-title{' +
+    'font-size:14px;' +
+    'font-weight:600;' +
+    'color:var(--asp-slate-12);' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-status{' +
+    'display:inline-flex;' +
+    'align-items:center;' +
+    'gap:5px;' +
+    'height:22px;' +
+    'padding:0 7px;' +
+    'border-radius:6px;' +
+    'font-size:12px;' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-3);' +
+    'color:var(--asp-slate-11);' +
+    'box-sizing:border-box;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-status[data-asp-ok="true"]{' +
+    'background:var(--asp-grass-s3);' +
+    'border-color:var(--asp-grass-s6);' +
+    'color:var(--asp-grass-s11);' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-status-dot{' +
+    'width:6px;' +
+    'height:6px;' +
+    'border-radius:999px;' +
+    'background:var(--asp-slate-9);' +
+    'flex:0 0 6px;' +
+    '}'
+  );
+  lines.push('.asp-modal-status[data-asp-ok="true"] .asp-modal-status-dot{background:var(--asp-grass-s9);}');
+  lines.push(
+    '.asp-modal-body{' +
+    'flex:1 1 auto;' +
+    'min-height:0;' +
+    'overflow-y:auto;' +
+    'padding:10px;' +
+    'display:flex;' +
+    'flex-direction:column;' +
+    'gap:10px;' +
+    'scrollbar-width:thin;' +
+    'scrollbar-color:var(--asp-slate-7) transparent;' +
+    '}'
+  );
+  lines.push('.asp-modal-body::-webkit-scrollbar{width:5px;}');
+  lines.push('.asp-modal-body::-webkit-scrollbar-thumb{background:var(--asp-slate-7);border-radius:4px;}');
+  lines.push('.asp-modal-body::-webkit-scrollbar-track{background:transparent;}');
+  lines.push(
+    '.asp-modal-section{' +
+    'background:var(--asp-slate-2);' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'border-radius:8px;' +
+    'padding:4px;' +
+    'display:flex;' +
+    'flex-direction:column;' +
+    'gap:2px;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-section-head{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:space-between;' +
+    'gap:8px;' +
+    'padding:6px 6px 4px;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-section-title{' +
+    'font-size:13px;' +
+    'font-weight:600;' +
+    'color:var(--asp-slate-12);' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-row{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:space-between;' +
+    'gap:10px;' +
+    'padding:6px 8px;' +
+    'border-radius:6px;' +
+    'font-size:13px;' +
+    '}'
+  );
+  lines.push('.asp-modal-row:hover{background:var(--asp-slate-3);}');
+  lines.push(
+    '.asp-modal-list{' +
+    'display:flex;' +
+    'flex-direction:column;' +
+    'gap:4px;' +
+    'padding:2px;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-item{' +
+    'border-radius:6px;' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-1);' +
+    'overflow:hidden;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-item[data-asp-color]{' +
+    'background:var(--asp-s3);' +
+    'border-color:var(--asp-s6);' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-item-trigger{' +
+    'width:100%;' +
+    'border:none;' +
+    'background:transparent;' +
+    'color:var(--asp-slate-12);' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:space-between;' +
+    'gap:8px;' +
+    'padding:7px 8px;' +
+    'cursor:pointer;' +
+    'text-align:left;' +
+    'font-size:13px;' +
+    'box-sizing:border-box;' +
+    '}'
+  );
+  lines.push('.asp-modal-item-trigger:hover{background:var(--asp-slate-3);}');
+  lines.push('.asp-modal-item[data-asp-color] .asp-modal-item-trigger:hover{background:var(--asp-s4);}');
+  lines.push(
+    '.asp-modal-item-main{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'gap:7px;' +
+    'min-width:0;' +
+    'flex:1 1 auto;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-item-name{' +
+    'overflow:hidden;' +
+    'text-overflow:ellipsis;' +
+    'white-space:nowrap;' +
+    'font-size:13px;' +
+    'font-weight:500;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-item-meta{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'gap:6px;' +
+    'flex:0 0 auto;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-tag{' +
+    'font-size:12px;' +
+    'padding:1px 6px;' +
+    'border-radius:4px;' +
+    'border:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-3);' +
+    'color:var(--asp-slate-11);' +
+    'line-height:1.2;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-editor{' +
+    'padding:8px;' +
+    'border-top:0.5px solid var(--asp-slate-6);' +
+    'background:var(--asp-slate-2);' +
+    'display:flex;' +
+    'flex-direction:column;' +
+    'gap:8px;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-editor-actions{' +
+    'display:flex;' +
+    'align-items:center;' +
+    'justify-content:flex-end;' +
+    'gap:6px;' +
+    '}'
+  );
+  lines.push(
+    '.asp-modal-empty{' +
+    'padding:8px;' +
+    'font-size:12px;' +
+    'color:var(--asp-slate-11);' +
+    '}'
+  );
+
   return lines.join('\n');
 }
