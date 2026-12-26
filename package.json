@@ -1,0 +1,20 @@
+{
+  "name": "agy-sidebar-plus",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/clamperouge/agy-sidebar-plus",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clamperouge/agy-sidebar-plus.git"
+  },
+  "description": "Independent sidebar enhancement plugin for Google Antigravity 2.0",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node -e \"import('./client/build-bundle.mjs').then(m => { const s = m.buildClientBundle(); console.log('bundle bytes:', s.length); })\"",
+    "install-plugin": "node scripts/install.mjs",
+    "uninstall-plugin": "node scripts/uninstall.mjs",
+    "smoke": "node scripts/smoke-cdp.mjs"
+  }
+}

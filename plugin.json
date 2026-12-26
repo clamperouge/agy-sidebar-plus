@@ -1,0 +1,15 @@
+{
+  "name": "agy-sidebar-plus",
+  "displayName": "侧栏增强",
+  "version": "0.1.0",
+  "author": "clamperouge",
+  "homepage": "https://github.com/clamperouge/agy-sidebar-plus",
+  "repository": "https://github.com/clamperouge/agy-sidebar-plus",
+  "description": "Independent sidebar enhancement for Antigravity 2.0: top recent timeline with project tree, soft Radix colors and custom icons, anti-accidental-dismiss unread badges, and restrained active highlight.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Sidebar Plus appearance settings",
+    "Check sidebar anchor health for Sidebar Plus",
+    "Explain how anti-accidental-dismiss unread badges work"
+  ]
+}
