@@ -1,10 +1,27 @@
 # agy-sidebar-plus（侧栏增强）
 
-**面向 Google Antigravity 2.0 桌面端的 100% 独立原生侧栏增强插件。**
+让 Google Antigravity 2.0 左边的对话栏更好用、更清楚的小插件：最近在聊的和正在跑的会话放在最上面，项目自带柔和颜色和图标，后台任务跑完会挂个不抢眼但不会误消的「已完成」提醒。
 
-零修改 `app.asar`、零 npm 运行时依赖、零外网请求、不篡改启动快捷方式，也不耦合任何第三方伴生套件的内部钩子。基于 Node 24 原生 ESM、只读 SQLite 与单一 DOM 适配层，提供克制耐看的中英双语侧栏体验。
+不改安装包、不改快捷方式、不联网、不碰别的插件，不想要了直接卸载就能恢复原样。
 
-> Independent native sidebar enhancement plugin for Google Antigravity 2.0 (desktop). Zero `app.asar` patching, zero npm runtime dependencies, zero network requests, no coupling to third-party companion internals.
+> A lightweight, standalone sidebar plugin for Google Antigravity 2.0 desktop: recent timeline above the project tree, automatic soft project colors and custom icons, and anti-accidental-dismiss completion badges. No app patching, no shortcut edits, no network calls.
+
+---
+
+## 装上之后有什么变化？
+
+如果你平时同时开着好几个项目、十几个对话，原生侧栏经常要来回翻找，也很难一眼分清哪个刚跑完。装上之后，左边会多出这几样实用的小改动：
+
+1. **顶部多了一块「最近对话」，不用来回翻项目树**
+   下面的项目折叠树原封不动，最上面多出一个可以折叠、限高滚动的「最近对话」小区块（默认显示 6 行，可以往下滚看最近 20 条）。正在跑的、等你确认的会自动排在最前，点一下直接切过去。
+2. **每个项目自带柔和底色，改名也不丢**
+   装上就自动给每个项目配上柔和的浅底色和细边框，深浅模式都看得清。鼠标移上去点小铅笔，就能随时换颜色、选 Emoji，或者传自己的 PNG / WebP / SVG 图标。项目底下的对话会带一条细细的同色竖线，一眼知道属于哪个项目。
+3. **重要对话可以单独标色换图标**
+   某个对话特别关键，想跟同项目的其他对话区分开？悬停点它自己的小铅笔（或者 `Shift+右键`），就能单独换颜色、换图标，不影响项目里其他对话。
+4. **后台任务跑完挂「已完成」提醒，点一下标题不会误消**
+   以前最烦的就是刚点进来看一眼，未读提醒就消失了。现在只有你在右边聊天区或输入框里操作过（或者自己点徽标 / 顶栏「全部已读」），提醒才会消掉。而且会老老实实区分「运行中」和真正的「待审批」，不会因为有个后台命令在跑就一直虚报「待审批」。鼠标放上去时徽标会自动让位，不挡原生按钮。
+5. **随时在左侧栏改设置，不折腾**
+   左侧栏「插件」下面直接多了一个常驻的「侧栏增强」按钮，不管你在首页、新建对话还是插件页（甚至插件暂停时）都能点开完整设置；「最近对话」标题栏右边也有个 `⚙` 小齿轮可以快捷调语言、行数和自动配色。整体风格克制安静，没有跑马灯和闪烁动效。
 
 ---
 
@@ -63,49 +80,24 @@ node scripts/smoke-cdp.mjs
 node scripts/uninstall.mjs
 ```
 
-安装完成后重启 Antigravity（或在 Plugins 管理页开启插件）即可由客户端原生宿主管家接管 Sidecar。
-
----
-
-## 核心特性
-
-1. **顶部时间流 + 下方项目树同屏**
-   - 保持 Antigravity 原生 `Group By: Project` 折叠树不丢失。
-   - 在原生虚拟滚动列表上方插入独立可折叠、限高可滚动的「最近对话」区（默认可见 6 行，可滚近 20 条）。
-   - 「运行中 / 待审批」对话自动置顶，按 `raw_summary` protobuf 精准区分后台任务（`not_fully_idle = 1` 显示「运行中」）与真实审批等待（`waiting_steps` 显示「待审批」），标题优先跟随侧栏实时渲染文字（兼容各类标题翻译插件），点击毫秒级 SPA 无刷新切换。
-2. **项目级默认自动柔和配色与自定义图标**
-   - 基于不可变 `projectId`（FNV-1a 哈希），开箱自动为每个项目分配 8 组 `@radix-ui/colors@3.0.0` 官方柔和色阶（亮/暗双模式自适应），项目重命名不丢样式。
-   - 项目标题行整行柔和底色填充 + `0.5px` 细描边；支持随时手工改色、显式选「无」关闭、或点「清除样式」恢复自动配色。
-   - 支持 Emoji 与本地 PNG / WebP / SVG 自定义图标（512 KB 上限、魔数校验、O(n) SVG XSS/XXE/外链严格拦截、仅通过 `<img>` 渲染）。
-3. **单会话独立配色与图标覆盖**
-   - 按永久 `conversationId`（`data-cascade-id`）单独覆盖配色和图标。
-   - 未覆写的项目子会话保持素净，仅左侧 `2.5px` 垂直胶囊色条提示归属；顶部时间流同步显示对应项目色点。
-   - 虚拟滚动复用 DOM 节点时主动清理旧样式、图标和徽标，杜绝串色。
-4. **防误消未读完成徽标**
-   - 后台对话（含窗口失焦期间当前对话）完成后自动挂上克制的「已完成」徽标并持久化到本地。
-   - 点选左侧会话标题**不会**误消；仅当聚焦或交互右侧对话/输入区后才自动消除，也支持点击徽标单消与顶栏「全部已读」。
-   - 悬停行时徽标与相对时间自动淡出让位，不遮挡原生归档与更多操作按钮。
-5. **克制当前会话高亮与双语界面**
-   - 上下两区同步标识当前查看的会话（`2.5px` 左条 + Radix Step 3 柔和底色 + 字重增强），无跑马灯、极光流动或频闪动效。
-   - 左侧栏顶部导航常驻 **「侧栏增强」** 入口（首页、新建对话、插件页及暂停态均可直接打开），也可从「最近对话」标题栏 **`⚙`** 浮层点击 **「打开完整设置页」** 呼出内置完整设置弹窗；行内悬停外观按钮（兼支持 `Shift+右键`，零劫持原生右键菜单）与右侧 Aux Pane 设置页同时保留。
-   - 内置轻量中英双语（`自动 / 中文 / EN`），默认跟随客户端侧栏语言。
+安装完成后重启 Antigravity（或在 Plugins 管理页开启插件）即可生效。
 
 ---
 
 ## 环境要求
 
-- Google Antigravity 2.0 桌面端（已实测 `2.43.1`），启动参数需开启 `--remote-debugging-port=0`（本插件只复用已有 `DevToolsActivePort`，不擅自修改快捷方式）。
-- Node.js `>= 22.13` / 推荐 `24+`（使用内置 `node:sqlite` 与原生 `WebSocket`）。
+- Google Antigravity 2.0 桌面端（已实测 `2.43.1`），启动时需带 `--remote-debugging-port=0` 参数（插件只复用已有调试端口，不会擅自修改你的快捷方式）。
+- Node.js `>= 22.13` / 推荐 `24+`（直接使用内置 `node:sqlite` 与原生 `WebSocket`，零第三方 npm 依赖）。
 
 ---
 
-## 架构与安全设计
+## 技术与安全细节（给想看实现的人）
 
-- **双通道本机回环鉴权**：Aux Pane 绑定 `127.0.0.1:$ANTIGRAVITY_SIDECAR_WEB_PORT` 并校验 `ANTIGRAVITY_SIDECAR_UI_TOKEN`（`?token=` 仅限图片 GET，强制 `Origin` 与 `CSP`）；CDP 客户端回连 Bridge 绑定 `127.0.0.1:0` 临时端口，使用每次启动随机生成的 32 字节令牌（`timingSafeEqual`）与 fail-closed CORS。
-- **零危险 DOM API**：客户端与 Aux Pane 全程纯安全 DOM API（零 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval` / `new Function`）。
-- **单适配层抗升级**：全部宿主 DOM/Fiber 选择器集中在 `client/adapter.js`，客户端更新后仅需维护这一处文件。
-- **隔离持久化**：配置、未读队列与图标存放在 `~/.gemini/antigravity/plugin_data/agy-sidebar-plus/`，内置 Windows `EPERM`/`EBUSY` 原子写重试与降级策略。
-- **命名空间隔离**：CSS 类名 `asp-*`、属性 `data-asp-*`、样式表 `#asp-style`、全局单例 `window.__aspSidebarPlus`，支持 `teardown()` 无痕还原。
+- **稳定绑定不丢样式**：项目配色与图标按不可变 `projectId` 存储（FNV-1a 哈希自动分配 8 组 `@radix-ui/colors@3.0.0` 色阶），单会话覆盖按 `data-cascade-id` 存储；虚拟滚动复用 DOM 节点时主动清理旧样式防串色。
+- **状态识别准确**：只读解析本地 `conversation_summaries.db` 的 `raw_summary` protobuf，区分后台任务（`not_fully_idle = 1` 显示「运行中」）与真实审批等待（`waiting_steps` 显示「待审批」），不误置顶残留后台计数的空闲对话。
+- **双通道本机回环鉴权**：Aux Pane 绑定 `127.0.0.1:$ANTIGRAVITY_SIDECAR_WEB_PORT` 并校验 `ANTIGRAVITY_SIDECAR_UI_TOKEN`（`?token=` 仅限图片 GET，强制 `Origin` 与 `CSP`）；CDP 客户端回连 Bridge 绑定 `127.0.0.1:0` 临时端口，使用启动随机生成的 32 字节令牌（`timingSafeEqual`）与 fail-closed CORS。
+- **零危险 DOM API 与安全图标**：客户端与 Aux Pane 全程纯安全 DOM API（零 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `eval` / `new Function`）；自定义图标限 512 KB、做魔数校验与 O(n) SVG XSS/XXE/外链拦截，仅通过 `<img>` 渲染。
+- **单适配层抗升级与隔离卸载**：全部宿主 DOM/Fiber 选择器集中在 `client/adapter.js`；配置与图标隔离保存在 `~/.gemini/antigravity/plugin_data/agy-sidebar-plus/`（含 Windows `EPERM`/`EBUSY` 原子写重试与降级）；CSS 类名 `asp-*`、属性 `data-asp-*`、样式表 `#asp-style`、单例 `window.__aspSidebarPlus`，支持 `teardown()` 无痕还原。
 
 ---
 
